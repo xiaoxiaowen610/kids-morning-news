@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #fffbf4;
+  --bg-paper: #ffffff;
+  --bg-soft: #faf3e6;
+  --border-warm: #ebe0ce;
+  --border-strong: #d9c7ad;
+  --ink-primary: #2a221b;
+  --ink-secondary: #6b5e52;
+  --ink-muted: #9a8c7e;
+  --sun-amber: #f59e0b;
+  --sun-orange: #ea580c;
+  --sky-blue: #0ea5e9;
+  --berry-rose: #f43f5e;
+  --leaf-green: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow-x: hidden;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile warm picture-book paper surface */
+.paper-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-warm);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 28px -16px rgba(120, 79, 32, 0.16);
+}
+
+.paper-soft {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+}
+
+.header-cream {
+  background: rgba(255, 251, 244, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-warm);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 109, 75, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 109, 75, 0.36);
+}
+
+@keyframes gentleBounce {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+
+.animate-speaker-bounce {
+  animation: gentleBounce 0.7s ease-in-out infinite;
+}
+
+@keyframes weatherMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-weather-marquee {
+  animation: weatherMarquee 18s linear infinite;
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes softBreath {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+.animate-soft-breath {
+  animation: softBreath 6s ease-in-out infinite;
+}
+
+@layer components {
+  .field-input {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border-warm);
+    background: #fffdf9;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--ink-primary);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .field-input:focus {
+    border-color: var(--sun-amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+  }
+}
+
+.weather-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+

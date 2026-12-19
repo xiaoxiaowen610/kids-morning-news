@@ -202,9 +202,9 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
       apiKey: '',
       model: 's2-pro',
       voices: {
-        sister: '',
-        brother: '',
-        parent: '',
+        sister: 'd7fed210dc044f98931eb64586fa5cae',
+        brother: 'a70777dbccd044f5afe0fcff32096077',
+        parent: 'd99547e2dad64ce0aa085319a3c9cc56',
       },
       billingNote: '按月套餐 · 情感表现力最强',
     },

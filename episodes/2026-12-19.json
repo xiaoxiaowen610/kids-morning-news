@@ -1,0 +1,189 @@
+{
+  "dateYmd": "2026-12-19",
+  "dateLabel": "12 月 19 日　周六",
+  "showTitle": "小太阳早安新闻",
+  "openingTitle": "早安，小太阳！",
+  "closingTitleLines": ["周末玩得开心", "明天早安见"],
+  "publishTitle": "12月19日儿童早安新闻｜凌晨火箭升空、十头江豚宝宝、C919空中连Wi-Fi、国产雪豹车挺进南极！",
+  "closingQuestion": "火箭、江豚宝宝、国产大飞机和南极雪豹车，今天你最想近距离看看哪一个？",
+  "hashtags": [
+    "#小太阳早安新闻",
+    "#儿童早间新闻",
+    "#每天三分钟看世界",
+    "#亲子早教",
+    "#涨知识"
+  ],
+  "weatherCities": [
+    { "city": "北京", "temp": "-4°C" },
+    { "city": "上海", "temp": "4°C" },
+    { "city": "广州", "temp": "9°C" },
+    { "city": "成都", "temp": "4°C" },
+    { "city": "杭州", "temp": "1°C" },
+    { "city": "哈尔滨", "temp": "-20°C" }
+  ],
+  "stories": [
+    {
+      "id": "story-rocket",
+      "category": "航天",
+      "publishedDate": "2026-12-19",
+      "titleLines": ["凌晨火箭升空", "遥感50号05星入轨"],
+      "sources": [
+        { "name": "中国新闻网", "url": "https://www.chinanews.com.cn/" }
+      ]
+    },
+    {
+      "id": "story-porpoise",
+      "category": "生态",
+      "publishedDate": "2026-12-19",
+      "titleLines": ["湖北天鹅洲", "发现十头江豚宝宝"],
+      "sources": [
+        { "name": "中国新闻网", "url": "https://www.chinanews.com/sh/2026/12-19/10751587.shtml" },
+        { "name": "武汉市人民政府网站转载长江日报科普", "url": "https://www.wuhan.gov.cn/sy/whyw/202604/t20260409_2750849.shtml" }
+      ]
+    },
+    {
+      "id": "story-c919",
+      "category": "航空",
+      "publishedDate": "2026-12-19",
+      "titleLines": ["国产大飞机 C919", "新开上海到澳门航线"],
+      "sources": [
+        { "name": "中国东航 / 公开报道", "url": "https://www.chinanews.com.cn/" }
+      ]
+    },
+    {
+      "id": "story-antarctica",
+      "category": "极地",
+      "publishedDate": "2026-12-19",
+      "titleLines": ["国产雪豹极地车", "挺进南极最高冰盖"],
+      "sources": [
+        { "name": "南极科考队公开报道", "url": "https://www.chinanews.com.cn/" }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "section": "opening",
+      "speaker": "sister",
+      "text": "早安呀！今天是十二月十九日星期六，凌晨有火箭冲上太空，湖北还发现了十头江豚宝宝，咱们边吃早饭边听吧！",
+      "highlights": ["火箭冲上太空", "十头江豚宝宝"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "opening",
+      "speaker": "parent",
+      "text": "今天北方偏冷，北京零下四度，哈尔滨零下二十度，上海和杭州还有小雨雪，出门记得穿暖和哦。",
+      "highlights": ["零下四度", "零下二十度", "穿暖和"],
+      "pauseAfterMs": 320
+    },
+    {
+      "section": "news-1",
+      "storyId": "story-rocket",
+      "speaker": "brother",
+      "text": "先来看今天凌晨的航天消息！一点十二分，长征六号改火箭在太原卫星发射中心点亮夜空，把遥感五十号零五星送进了预定轨道。",
+      "highlights": ["长征六号改火箭", "遥感五十号零五星"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-1",
+      "storyId": "story-rocket",
+      "speaker": "sister",
+      "text": "哇，大晚上发射呀！这颗卫星飞到太空以后，主要是干什么用的呢？",
+      "highlights": ["飞到太空"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-1",
+      "storyId": "story-rocket",
+      "speaker": "parent",
+      "text": "它就像太空里的千里眼，能从高空帮人们查看土地变化、估算农田里的庄稼收成，还能提前监测气象和自然灾害。这也是长征系列火箭的第六百八十七次飞行。",
+      "highlights": ["太空里的千里眼", "第六百八十七次飞行"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-2",
+      "storyId": "story-porpoise",
+      "speaker": "brother",
+      "text": "第二条是生态好消息！今天江豚普查结果在武汉发布，湖北天鹅洲故道里生活着七十六头长江江豚。",
+      "highlights": ["七十六头长江江豚"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-2",
+      "storyId": "story-porpoise",
+      "speaker": "sister",
+      "text": "这里面还有十头江豚宝宝呢！它们是这次普查记录到的小小新成员。",
+      "highlights": ["十头江豚宝宝"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-2",
+      "storyId": "story-porpoise",
+      "speaker": "parent",
+      "text": "江豚虽然一辈子生活在水里，却和我们人类一样用肺呼吸。所以每隔几十秒，它们就要探出水面换一口气，露出像微笑一样的嘴角。",
+      "highlights": ["用肺呼吸", "换一口气"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-3",
+      "storyId": "story-c919",
+      "speaker": "brother",
+      "text": "再看一条航空新闻：今天东航正式开通了国产大飞机 C919 从上海浦东飞往澳门的定期航线。",
+      "highlights": ["国产大飞机 C919", "上海浦东飞往澳门"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-3",
+      "storyId": "story-c919",
+      "speaker": "sister",
+      "text": "听说这架飞机还有个特别本领，飞在云层上面也能连网络，是真的吗？",
+      "highlights": ["云层上面也能连网络"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-3",
+      "storyId": "story-c919",
+      "speaker": "parent",
+      "text": "是真的！执飞这条航线的是首架空地互联版 C919，乘客在万米高空也能连上机舱无线网查资料、发消息，以后坐国产大飞机出门会越来越方便。",
+      "highlights": ["空地互联版 C919", "万米高空"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-4",
+      "storyId": "story-antarctica",
+      "speaker": "brother",
+      "text": "最后去冰天雪地的南极看看！我国自主研发的第三代“雪豹”六轮极地车，刚刚随科考队从中山站出发了。",
+      "highlights": ["“雪豹”六轮极地车", "中山站"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-4",
+      "storyId": "story-antarctica",
+      "speaker": "sister",
+      "text": "它叫“雪豹”，是不是在厚厚的雪地里也跑得又稳又有劲呀？",
+      "highlights": ["又稳又有劲"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-4",
+      "storyId": "story-antarctica",
+      "speaker": "parent",
+      "text": "没错，这次它要开往海拔四千多米的南极最高冰盖“冰穹 A”和昆仑站，在零下几十度的严寒里帮科考队员运送物资、保障安全，是名副其实的极地硬核帮手。",
+      "highlights": ["南极最高冰盖", "昆仑站"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "closing",
+      "speaker": "sister",
+      "text": "火箭、江豚宝宝、大飞机和南极雪豹车，你今天最想近距离看看哪一个呢？可以在早饭桌上聊一聊呀！",
+      "highlights": ["早饭桌上聊一聊"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "closing",
+      "speaker": "brother",
+      "text": "今天的新鲜事就聊到这儿啦，祝你周末玩得开心，我们明天早安见！",
+      "highlights": ["明天早安见"],
+      "pauseAfterMs": 450
+    }
+  ]
+}

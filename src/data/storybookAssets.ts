@@ -2,16 +2,20 @@ import avatarBrother from '../assets/art/avatar-brother.jpg'
 import avatarParent from '../assets/art/avatar-parent.jpg'
 import avatarSister from '../assets/art/avatar-sister.jpg'
 import sceneBookMorning from '../assets/art/scene-book-morning.jpg'
+import sceneBreakfastTable from '../assets/art/scene-breakfast-table.jpg'
 import scenePeekingDoor from '../assets/art/scene-peeking-door.jpg'
 import type { NewsSlotType, SpeakerRole } from '../types/news'
 
 /**
- * Style C (Ghibli-inspired luminous morning studio) real artwork assets.
- * All legacy geometric SVGs have been removed in favor of narration-driven
- * studio headline cards backed by our sunlit morning studio atmosphere
- * (with optional user-uploaded real photos/illustrations per news item).
+ * V4 Window Radio (窗边电台) real artwork assets.
+ * Unified Ghibli-inspired breakfast table opening + sunlit morning window backdrop
+ * + matching portraits for all three hosts (with optional user-uploaded news photos).
  */
 export const STORYBOOK_SCENES: Record<string, { label: string; url: string }> = {
+  'breakfast-table': {
+    label: 'V4 早餐圆桌开场',
+    url: sceneBreakfastTable,
+  },
   'peeking-door': {
     label: '温馨扒门槛开场',
     url: scenePeekingDoor,

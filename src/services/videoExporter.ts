@@ -1,11 +1,11 @@
 import { SPEAKER_PROFILES } from '../data/defaults'
-import { getSpeakerAvatar, SLOT_STUDIO_THEMES, STORYBOOK_SCENES } from '../data/storybookAssets'
+import { getSpeakerAvatar, STORYBOOK_SCENES } from '../data/storybookAssets'
 import { flattenHighlightChars, type HighlightChar } from './subtitleHighlight'
-import { formatClock } from './timeline'
 import type {
   ExportFormatPreference,
   ExportResolution,
   NewsItem,
+  NewsSlotType,
   ScriptLine,
   SpeakerRole,
   StudioSettings,
@@ -60,14 +60,20 @@ const WEBM_CANDIDATES = [
   'video/webm',
 ]
 
-const DARK_PILL_STYLE: Record<SpeakerRole, { bg: string; border: string; text: string }> = {
-  sister: { bg: 'rgba(224, 82, 99, 0.24)', border: 'rgba(255, 163, 174, 0.45)', text: '#FFB8C1' },
-  brother: { bg: 'rgba(33, 118, 174, 0.26)', border: 'rgba(133, 204, 245, 0.45)', text: '#A7DCFA' },
-  parent: { bg: 'rgba(46, 139, 87, 0.24)', border: 'rgba(114, 214, 158, 0.45)', text: '#9EE6BE' },
+const SPEAKER_RING: Record<SpeakerRole, string> = {
+  sister: '#ffac96',
+  brother: '#a5dcff',
+  parent: '#a3dbb2',
 }
 
-const SERIF_FONT = '"Noto Serif SC", "Songti SC", "STSong", Georgia, serif'
-const SANS_FONT = '"Noto Sans SC", "PingFang SC", -apple-system, sans-serif'
+const SLOT_SHORT_LABEL: Record<NewsSlotType, string> = {
+  education: '校园',
+  'hot-kids-angle': '科技',
+  'campus-warm': '自然',
+}
+
+const SANS_FONT = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif'
+const MONO_FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
 
 export function detectSupportedVideoFormats(): {
   supportsMp4: boolean
@@ -132,13 +138,14 @@ function drawCoverImage(
   dy: number,
   dw: number,
   dh: number,
-  zoom = 1,
+  focusX = 0.5,
+  focusY = 0.5,
 ) {
   if (!srcW || !srcH) return
-  const scale = Math.max(dw / srcW, dh / srcH) * zoom
+  const scale = Math.max(dw / srcW, dh / srcH)
   const drawW = srcW * scale
   const drawH = srcH * scale
-  ctx.drawImage(img, dx - (drawW - dw) / 2, dy - (drawH - dh) / 2, drawW, drawH)
+  ctx.drawImage(img, dx - (drawW - dw) * focusX, dy - (drawH - dh) * focusY, drawW, drawH)
 }
 
 function wrapPlainText(
@@ -169,20 +176,21 @@ function wrapPlainText(
 }
 
 /**
- * Wraps highlighted subtitle characters without EVER truncating text, stepping
- * down font size cleanly if needed so 100% of long lines fit inside maxHeight.
+ * V4 Window Radio dialogue fitter: holds a unified 22px across scenes 01-07
+ * (including 85-char lines) and only steps down gently for extreme lengths so
+ * 100% of every line is rendered without ever truncating.
  */
-function fitHighlightSubtitleLines(
+function fitV4DialogueLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
   maxHeight: number,
 ): { fontSize: number; lineHeight: number; lines: HighlightChar[][] } {
   const chars = flattenHighlightChars(text)
-  const candidates = [17.5, 16.2, 15, 13.8, 12.6, 11.5]
+  const candidates = [22, 20, 18.5, 17, 15.5, 14]
 
   for (const fontSize of candidates) {
-    const lineHeight = Math.round(fontSize * 1.56)
+    const lineHeight = Math.round(fontSize * 1.4)
     ctx.font = `600 ${fontSize}px ${SANS_FONT}`
     const wrapped: HighlightChar[][] = []
     let line: HighlightChar[] = []
@@ -206,272 +214,95 @@ function fitHighlightSubtitleLines(
     }
   }
 
-  return { fontSize: 14, lineHeight: 22, lines: [chars] }
+  return { fontSize: 16, lineHeight: 23, lines: [chars] }
 }
 
-function weatherSymbol(condition: WeatherCityItem['condition']): string {
-  switch (condition) {
-    case 'sunny':
-      return '☀'
-    case 'cloudy':
-      return '☁'
-    case 'rain':
-      return '☂'
-    case 'snow':
-      return '❄'
-    case 'wind':
-      return '༄'
-  }
-}
-
-function getSectionIndexBadge(section?: ScriptLine['section']): string {
+function getNewsIndexLabel(section?: ScriptLine['section']): string | null {
   switch (section) {
     case 'news-1':
-      return '01 / 03'
+      return '01/03'
     case 'news-2':
-      return '02 / 03'
+      return '02/03'
     case 'news-3':
-      return '03 / 03'
-    case 'closing':
-      return '早安送别'
+      return '03/03'
     default:
-      return '早安开场'
+      return null
   }
 }
 
-function drawStyleCTopMasthead(
+function drawV4SunIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const s = size / 36
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(s, s)
+  ctx.strokeStyle = '#ffaf1c'
+  ctx.fillStyle = '#ffaf1c'
+  ctx.lineWidth = 3
+  ctx.lineCap = 'round'
+
+  const rays: Array<[number, number, number, number]> = [
+    [18, 2, 18, 6],
+    [7, 6, 10, 9],
+    [29, 6, 26, 9],
+    [2, 17, 6, 17],
+    [30, 17, 34, 17],
+    [3, 24, 33, 24],
+    [9, 30, 27, 30],
+  ]
+  ctx.beginPath()
+  for (const [x1, y1, x2, y2] of rays) {
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+  }
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.arc(18, 21, 10, Math.PI, 0, false)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawV4Masthead(
   ctx: CanvasRenderingContext2D,
   width: number,
   showTitle: string,
-  dateLabel: string,
+  mastRightText: string,
 ) {
-  const y = 16
-  // Left sky-blue brand pill
-  ctx.font = `700 15.5px ${SERIF_FONT}`
-  const titleW = ctx.measureText(showTitle).width
-  const pillW = Math.min(250, titleW + 46)
-  const pillH = 34
-
-  ctx.save()
-  ctx.shadowColor = 'rgba(27, 94, 138, 0.36)'
-  ctx.shadowBlur = 12
-  ctx.shadowOffsetY = 4
-  const brandGrad = ctx.createLinearGradient(18, y, 18 + pillW, y + pillH)
-  brandGrad.addColorStop(0, '#2176AE')
-  brandGrad.addColorStop(1, '#1B5E8A')
-  drawRoundedRect(ctx, 18, y, pillW, pillH, 17)
-  ctx.fillStyle = brandGrad
-  ctx.fill()
-  ctx.restore()
-
-  // Glowing golden sun medallion inside brand pill
-  const sunGrad = ctx.createLinearGradient(26, y + 7, 46, y + 27)
-  sunGrad.addColorStop(0, '#FFD166')
-  sunGrad.addColorStop(1, '#F48C06')
-  ctx.beginPath()
-  ctx.arc(36, y + 17, 10, 0, Math.PI * 2)
-  ctx.fillStyle = sunGrad
-  ctx.fill()
-
-  ctx.font = `700 11px ${SANS_FONT}`
-  ctx.fillStyle = '#FFFDF7'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('☀', 36, y + 17.5)
-
-  ctx.font = `700 15.5px ${SERIF_FONT}`
-  ctx.fillStyle = '#FFFDF7'
+  drawV4SunIcon(ctx, 23, 25, 32)
+  ctx.font = `800 20px ${SANS_FONT}`
+  ctx.fillStyle = '#fffefa'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText(showTitle, 52, y + 17.5)
+  ctx.fillText(showTitle, 64, 41)
 
-  // Right date pill
-  ctx.font = `700 11.5px ${SANS_FONT}`
-  const dateW = ctx.measureText(dateLabel).width + 22
-  const dateX = width - 18 - dateW
-  drawRoundedRect(ctx, dateX, y + 3, dateW, 28, 14)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(33, 118, 174, 0.24)'
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-
-  ctx.fillStyle = '#1D4E6E'
-  ctx.textAlign = 'center'
-  ctx.fillText(dateLabel, dateX + dateW / 2, y + 17)
+  ctx.font = `600 16px ${SANS_FONT}`
+  ctx.fillStyle = '#fffefa'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(mastRightText, width - 24, 41)
 }
 
-function drawStyleCWeatherStrip(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  cities: WeatherCityItem[],
-  elapsedSec: number,
-) {
-  if (cities.length === 0) return
-
-  const barX = 18
-  const barY = 59
-  const barW = width - 36
-  const barH = 34
-
-  ctx.save()
-  ctx.shadowColor = 'rgba(33, 118, 174, 0.2)'
-  ctx.shadowBlur = 14
-  ctx.shadowOffsetY = 5
-  drawRoundedRect(ctx, barX, barY, barW, barH, 13)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
-  ctx.fill()
-  ctx.restore()
-
-  drawRoundedRect(ctx, barX, barY, barW, barH, 13)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)'
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-
-  // Warm sunset-amber badge
-  const tagGrad = ctx.createLinearGradient(barX + 6, barY + 5, barX + 74, barY + 29)
-  tagGrad.addColorStop(0, '#F59E0B')
-  tagGrad.addColorStop(1, '#EA580C')
-  drawRoundedRect(ctx, barX + 6, barY + 5, 66, 24, 9)
-  ctx.fillStyle = tagGrad
-  ctx.fill()
-
-  ctx.font = `700 11px ${SANS_FONT}`
-  ctx.fillStyle = '#FFFFFF'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('早安天气', barX + 39, barY + 17)
-
-  // Scrolling ticker
-  const clipX = barX + 80
-  const clipW = barW - 90
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(clipX, barY + 3, clipW, barH - 6)
-  ctx.clip()
-
-  ctx.font = `600 12.2px ${SANS_FONT}`
-  const itemsText = cities.map((c) => `${weatherSymbol(c.condition)} ${c.city} ${c.temp} · ${c.kidTip}`)
-  const gap = 24
-  const widths = itemsText.map((t) => ctx.measureText(t).width + gap)
-  const loopWidth = Math.max(clipW, widths.reduce((sum, w) => sum + w, 0))
-  const scrollOffset = (elapsedSec * 46) % loopWidth
-
+function drawOpeningWeatherGrid(ctx: CanvasRenderingContext2D, cities: WeatherCityItem[]) {
+  const top = 76
+  const left = 26
+  const colW = (LOGICAL_WIDTH - 50) / 3
+  const rowH = 30
   ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
-  for (let repeat = 0; repeat < 2; repeat++) {
-    let x = clipX - scrollOffset + repeat * loopWidth
-    itemsText.forEach((txt, i) => {
-      ctx.fillStyle = '#2B3A4A'
-      ctx.fillText(txt, x, barY + 17)
-      x += widths[i]
-    })
-  }
-  ctx.restore()
-}
+  ctx.textBaseline = 'top'
 
-function drawStyleCCastDock(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  yCenter: number,
-  activeSpeaker: SpeakerRole | null,
-  avatarImages: Record<SpeakerRole, HTMLImageElement | null>,
-  elapsedSec: number,
-) {
-  const roles: SpeakerRole[] = ['sister', 'brother', 'parent']
-  const spacing = 128
-  const startX = width / 2 - spacing
-
-  roles.forEach((role, idx) => {
-    const profile = SPEAKER_PROFILES[role]
-    const isActive = activeSpeaker === role
-    const cx = startX + idx * spacing
-    const bounceY = isActive ? Math.sin(elapsedSec * 8.5) * 3.5 - 4 : 0
-    const size = isActive ? 80 : 62
-    const half = size / 2
-    const cy = yCenter + bounceY
-    const rx = cx - half
-    const ry = cy - half
-
-    // Soft amber active halo
-    if (isActive) {
-      ctx.save()
-      drawRoundedRect(ctx, rx - 7, ry - 7, size + 14, size + 14, 24)
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.22)'
-      ctx.fill()
-      ctx.restore()
-    }
-
-    // Outer gradient rounded-square frame
-    ctx.save()
-    ctx.shadowColor = isActive ? `${profile.hex}66` : 'rgba(72, 48, 22, 0.28)'
-    ctx.shadowBlur = isActive ? 18 : 12
-    ctx.shadowOffsetY = 6
-    const frameGrad = ctx.createLinearGradient(rx, ry, rx + size, ry + size)
-    if (isActive) {
-      frameGrad.addColorStop(0, '#F59E0B')
-      frameGrad.addColorStop(1, profile.hex)
-    } else {
-      frameGrad.addColorStop(0, '#FFFFFF')
-      frameGrad.addColorStop(1, '#FDE8C4')
-    }
-    drawRoundedRect(ctx, rx - 3, ry - 3, size + 6, size + 6, 21)
-    ctx.fillStyle = frameGrad
-    ctx.fill()
-    ctx.restore()
-
-    // Portrait image inside rounded-square clip
-    ctx.save()
-    drawRoundedRect(ctx, rx, ry, size, size, 18)
-    ctx.clip()
-    ctx.fillStyle = profile.lightHex
-    ctx.fillRect(rx, ry, size, size)
-    const img = avatarImages[role]
-    if (img) {
-      if (!isActive) ctx.globalAlpha = 0.92
-      drawCoverImage(ctx, img, img.naturalWidth, img.naturalHeight, rx, ry, size, size, 1)
-    }
-    ctx.restore()
-
-    // Active speaking EQ pill at top-right corner
-    if (isActive) {
-      const eqW = 28
-      const eqH = 20
-      const eqX = rx + size - 18
-      const eqY = ry - 8
-      drawRoundedRect(ctx, eqX, eqY, eqW, eqH, 10)
-      ctx.fillStyle = profile.hex
-      ctx.fill()
-      ctx.strokeStyle = '#FFFDF7'
-      ctx.lineWidth = 2
-      ctx.stroke()
-
-      for (let b = 0; b < 3; b++) {
-        const barH = 4 + Math.abs(Math.sin(elapsedSec * 11 + b * 1.5)) * 7
-        drawRoundedRect(ctx, eqX + 7 + b * 5.5, eqY + eqH - 4 - barH, 2.8, barH, 1.4)
-        ctx.fillStyle = '#FFE599'
-        ctx.fill()
-      }
-    }
-
-    // Name pill below portrait
-    const pillW = 76
-    const pillH = 22
-    const pillY = ry + size + 10
-    ctx.save()
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.08)'
-    ctx.shadowBlur = 6
-    ctx.shadowOffsetY = 2
-    drawRoundedRect(ctx, cx - pillW / 2, pillY, pillW, pillH, 11)
-    ctx.fillStyle = isActive ? profile.hex : 'rgba(255, 255, 255, 0.92)'
-    ctx.fill()
-    ctx.restore()
-
-    ctx.font = `700 11.5px ${SANS_FONT}`
-    ctx.fillStyle = isActive ? '#FFFDF7' : '#4A3D31'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(profile.name, cx, pillY + 11)
+  cities.slice(0, 6).forEach((c, idx) => {
+    const col = idx % 3
+    const row = Math.floor(idx / 3)
+    const cx = left + col * colW
+    const cy = top + row * rowH
+    ctx.font = `600 16px ${SANS_FONT}`
+    ctx.fillStyle = '#fffdf3'
+    ctx.fillText(c.city, cx, cy)
+    const cityW = ctx.measureText(c.city).width
+    ctx.font = `700 16px ${SANS_FONT}`
+    ctx.fillStyle = '#ffdd95'
+    ctx.fillText(c.temp, cx + cityW + 7, cy)
   })
 }
 
@@ -489,7 +320,7 @@ export async function exportMorningNewsVideo({
     throw new Error('已取消导出')
   }
 
-  onProgress(5, '正在加载动画绘本插画与角色形象...')
+  onProgress(5, '正在加载 V4 窗边电台插画与主播头像...')
 
   // Build exact segment timeline
   const segments: TimelineSegment[] = []
@@ -519,9 +350,10 @@ export async function exportMorningNewsVideo({
 
   const totalDurationSec = Math.max(3, cursor + 0.6)
 
-  // Preload visual assets (real anime art + custom avatars + user-uploaded news images)
-  const [peekingImg, avatarSister, avatarBrother, avatarParent] = await Promise.all([
-    loadImageClean(STORYBOOK_SCENES['peeking-door'].url),
+  // Preload visual assets
+  const [breakfastImg, windowImg, avatarSister, avatarBrother, avatarParent] = await Promise.all([
+    loadImageClean(STORYBOOK_SCENES['breakfast-table'].url),
+    loadImageClean(STORYBOOK_SCENES['book-morning'].url),
     loadImageClean(getSpeakerAvatar('sister', settings.customAvatars)),
     loadImageClean(getSpeakerAvatar('brother', settings.customAvatars)),
     loadImageClean(getSpeakerAvatar('parent', settings.customAvatars)),
@@ -533,13 +365,10 @@ export async function exportMorningNewsVideo({
     parent: avatarParent,
   }
 
-  const sceneImages = new Map<string, HTMLImageElement | null>()
-  for (const [id, scene] of Object.entries(STORYBOOK_SCENES)) {
-    sceneImages.set(id, await loadImageClean(scene.url))
-  }
+  const customPhotos = new Map<string, HTMLImageElement | null>()
   for (const item of newsPool) {
     if (item.customImageUrl) {
-      sceneImages.set(`custom-${item.id}`, await loadImageClean(item.customImageUrl))
+      customPhotos.set(item.id, await loadImageClean(item.customImageUrl))
     }
   }
 
@@ -698,6 +527,12 @@ export async function exportMorningNewsVideo({
     }
   }
 
+  const singleCityWeather =
+    settings.showWeatherBar && settings.weatherCities.length === 1 ? settings.weatherCities[0] : null
+  const mastRightText = singleCityWeather
+    ? `${settings.episodeDateLabel.split(' ')[0]} · ${singleCityWeather.city} ${singleCityWeather.temp}`
+    : settings.episodeDateLabel
+
   let cancelled = false
   await new Promise<void>((resolve) => {
     let rafId = 0
@@ -723,321 +558,222 @@ export async function exportMorningNewsVideo({
 
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
 
-      // 0. Style C Ghibli sky-to-morning-gold gradient + sunlit top-right glow
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height)
-      bgGrad.addColorStop(0, '#CFEAFA')
-      bgGrad.addColorStop(0.24, '#EAF6FC')
-      bgGrad.addColorStop(0.62, '#FFF5DC')
-      bgGrad.addColorStop(1, '#FDE7BA')
-      ctx.fillStyle = bgGrad
-      ctx.fillRect(0, 0, width, height)
-
-      const sunGlow = ctx.createRadialGradient(width - 20, 20, 10, width - 20, 20, 175)
-      sunGlow.addColorStop(0, 'rgba(255, 224, 130, 0.62)')
-      sunGlow.addColorStop(1, 'rgba(255, 224, 130, 0)')
-      ctx.fillStyle = sunGlow
-      ctx.fillRect(0, 0, width, height)
-
       const activeSeg =
         segments.find((s) => elapsedSec >= s.startSec && elapsedSec <= s.endSec) ||
         segments.filter((s) => elapsedSec >= s.startSec).slice(-1)[0]
 
-      // 1. Masthead Brand + Date
-      drawStyleCTopMasthead(ctx, width, settings.showTitle, settings.episodeDateLabel)
-
-      // 2. Frosted Weather Strip
-      if (settings.showWeatherBar) {
-        drawStyleCWeatherStrip(ctx, width, settings.weatherCities, elapsedSec)
-      }
-
-      // 3. Full-bleed Ghibli Hero Card with Bottom Dark Scrim & Overlaid Serif Headline
-      const heroX = 18
-      const heroY = settings.showWeatherBar ? 104 : 62
-      const heroW = width - 36
-      const heroH = settings.showWeatherBar ? 260 : 282
-
-      ctx.save()
-      ctx.shadowColor = 'rgba(102, 66, 24, 0.36)'
-      ctx.shadowBlur = 24
-      ctx.shadowOffsetY = 12
-      drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22)
-      ctx.fillStyle = '#2A221B'
-      ctx.fill()
-      ctx.restore()
-
-      ctx.save()
-      drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22)
-      ctx.clip()
-
       const activeLine = activeSeg?.kind === 'line' ? activeSeg.line : undefined
       const activeNews = activeSeg?.kind === 'line' ? activeSeg.newsItem : undefined
-      const isNewsSeg =
-        activeLine?.section === 'news-1' || activeLine?.section === 'news-2' || activeLine?.section === 'news-3'
-      const useStudioHeadlineCard = activeSeg?.kind !== 'intro' && isNewsSeg && !activeNews?.customImageUrl
-      const studioTheme = SLOT_STUDIO_THEMES[activeNews?.slotType || 'education']
+      const isIntroSeg = activeSeg?.kind === 'intro'
+      const isOpeningStage = isIntroSeg || activeLine?.section === 'opening' || !activeLine
+      const isClosingStage = activeLine?.section === 'closing'
+      const activeSpeaker: SpeakerRole = activeLine?.speaker ?? 'sister'
 
-      if (activeSeg?.kind === 'intro') {
-        onProgress(progressPct, '正在录制「扒门槛探头」早安片头...')
-        if (customIntroVideo && customIntroVideo.readyState >= 2) {
+      onProgress(
+        progressPct,
+        isOpeningStage
+          ? '正在录制「早餐圆桌」早安开场...'
+          : activeLine
+            ? `正在录制：${activeLine.sectionLabel}`
+            : '正在收尾合成早安成片...',
+      )
+
+      // 0. V4 Backdrop: Sunrise gradient + feathered breakfast table (opening) OR full-bleed morning window/photo (news & closing)
+      if (isOpeningStage) {
+        const openGrad = ctx.createLinearGradient(0, 0, 0, height)
+        openGrad.addColorStop(0, '#112f41')
+        openGrad.addColorStop(0.23, '#254d58')
+        openGrad.addColorStop(0.56, '#efc584')
+        openGrad.addColorStop(0.68, '#ffe9be')
+        openGrad.addColorStop(1, '#edc28b')
+        ctx.fillStyle = openGrad
+        ctx.fillRect(0, 0, width, height)
+
+        const bandY = 148
+        const bandH = 244
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0, bandY, width, bandH)
+        ctx.clip()
+        if (isIntroSeg && customIntroVideo && customIntroVideo.readyState >= 2) {
           drawCoverImage(
             ctx,
             customIntroVideo,
             customIntroVideo.videoWidth,
             customIntroVideo.videoHeight,
-            heroX,
-            heroY,
-            heroW,
-            heroH,
-            1,
+            0,
+            bandY,
+            width,
+            bandH,
           )
-        } else if (peekingImg) {
-          const zoom = 1 + Math.min(0.06, elapsedSec * 0.018)
-          drawCoverImage(ctx, peekingImg, peekingImg.naturalWidth, peekingImg.naturalHeight, heroX, heroY, heroW, heroH, zoom)
-        }
-      } else {
-        onProgress(progressPct, activeLine ? `正在录制：${activeLine.sectionLabel}` : '正在收尾合成早安成片...')
-
-        const illustration =
-          (activeNews?.customImageUrl && sceneImages.get(`custom-${activeNews.id}`)) ||
-          sceneImages.get('book-morning')
-
-        if (illustration) {
-          const breathe = (useStudioHeadlineCard ? 1.05 : 1) + Math.sin(elapsedSec * 1.1) * 0.018
-          ctx.save()
-          if (useStudioHeadlineCard) {
-            ctx.filter = 'blur(2px)'
-          }
+        } else if (breakfastImg) {
           drawCoverImage(
             ctx,
-            illustration,
-            illustration.naturalWidth,
-            illustration.naturalHeight,
-            heroX,
-            heroY,
-            heroW,
-            heroH,
-            breathe,
+            breakfastImg,
+            breakfastImg.naturalWidth,
+            breakfastImg.naturalHeight,
+            0,
+            bandY,
+            width,
+            bandH,
           )
-          ctx.restore()
         }
-      }
+        // Soft top & bottom feather blends matching V4 CSS mask
+        const topFade = ctx.createLinearGradient(0, bandY, 0, bandY + 38)
+        topFade.addColorStop(0, '#254d58')
+        topFade.addColorStop(1, 'rgba(37, 77, 88, 0)')
+        ctx.fillStyle = topFade
+        ctx.fillRect(0, bandY, width, 38)
 
-      // Atmospheric glaze (studio card mode) OR warm dark bottom scrim (full-bleed photo mode)
-      const scrim = ctx.createLinearGradient(0, heroY, 0, heroY + heroH)
-      if (useStudioHeadlineCard) {
-        scrim.addColorStop(0, studioTheme.glazeTop)
-        scrim.addColorStop(1, studioTheme.glazeBottom)
+        const botFade = ctx.createLinearGradient(0, bandY + bandH - 36, 0, bandY + bandH)
+        botFade.addColorStop(0, 'rgba(239, 197, 132, 0)')
+        botFade.addColorStop(1, '#efc584')
+        ctx.fillStyle = botFade
+        ctx.fillRect(0, bandY + bandH - 36, width, 36)
+        ctx.restore()
       } else {
-        scrim.addColorStop(0, 'rgba(20, 36, 52, 0.08)')
-        scrim.addColorStop(0.45, 'rgba(20, 36, 52, 0)')
-        scrim.addColorStop(1, 'rgba(28, 22, 16, 0.86)')
-      }
-      ctx.fillStyle = scrim
-      ctx.fillRect(heroX, heroY, heroW, heroH)
+        ctx.fillStyle = '#0b273a'
+        ctx.fillRect(0, 0, width, height)
 
-      // Top-left coral / slot-themed section badge
-      const tagText =
-        activeSeg?.kind === 'intro' ? '早安暖心片头' : activeLine?.sectionLabel || '早安暖心开场'
-      ctx.font = `700 11.5px ${SANS_FONT}`
-      const tagW = ctx.measureText(tagText).width + 22
-      const tagGrad = ctx.createLinearGradient(heroX + 12, heroY + 12, heroX + 12 + tagW, heroY + 36)
-      tagGrad.addColorStop(0, useStudioHeadlineCard ? studioTheme.badgeFrom : '#E85D4A')
-      tagGrad.addColorStop(1, useStudioHeadlineCard ? studioTheme.badgeTo : '#D6453A')
-      drawRoundedRect(ctx, heroX + 12, heroY + 12, tagW, 24, 12)
-      ctx.fillStyle = tagGrad
-      ctx.fill()
-      ctx.fillStyle = '#FFFDF7'
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(tagText, heroX + 23, heroY + 24)
-
-      // Top-right episode slot indicator pill
-      const epText = activeSeg?.kind === 'intro' ? 'INTRO' : getSectionIndexBadge(activeLine?.section)
-      ctx.font = `700 11px "JetBrains Mono", monospace`
-      const epW = ctx.measureText(epText).width + 20
-      drawRoundedRect(ctx, heroX + heroW - 12 - epW, heroY + 12, epW, 24, 12)
-      ctx.fillStyle = 'rgba(28, 22, 16, 0.58)'
-      ctx.fill()
-      ctx.fillStyle = '#FFE8A3'
-      ctx.textAlign = 'center'
-      ctx.fillText(epText, heroX + heroW - 12 - epW / 2, heroY + 24)
-
-      // Editorial headline (studio headline card OR bottom scrim overlay)
-      if (activeSeg?.kind !== 'intro') {
-        const headline =
-          activeLine?.section === 'opening'
-            ? settings.morningQuote
-            : activeLine?.section === 'closing'
-              ? '背上小书包，带着今天的新鲜好奇出发吧！'
-              : activeNews?.title || settings.morningQuote
-
-        if (useStudioHeadlineCard) {
-          ctx.font = `700 18px ${SERIF_FONT}`
-          const headlineLines = wrapPlainText(ctx, headline, heroW - 36, 3)
-          const hintText = activeNews?.kidsAngleHint ? `孩子视角：${activeNews.kidsAngleHint}` : ''
-          ctx.font = `500 12.2px ${SANS_FONT}`
-          const hintLines = hintText ? wrapPlainText(ctx, hintText, heroW - 52, 2) : []
-
-          const titleBlockH = headlineLines.length * 26
-          const hintBoxH = hintLines.length > 0 ? hintLines.length * 18 + 14 : 0
-          const totalCardH = titleBlockH + 18 + hintBoxH
-          const contentTop = heroY + 46 + Math.max(0, (heroH - 58 - totalCardH) / 2)
-
-          ctx.save()
-          ctx.font = `700 18px ${SERIF_FONT}`
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
-          ctx.shadowBlur = 8
-          ctx.shadowOffsetY = 2
-          ctx.fillStyle = '#FFFDF7'
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'top'
-          headlineLines.forEach((hLine, i) => {
-            ctx.fillText(hLine, heroX + 18, contentTop + i * 26)
-          })
-          ctx.restore()
-
-          // Warm golden accent rule
-          const ruleY = contentTop + titleBlockH + 8
-          drawRoundedRect(ctx, heroX + 18, ruleY, 44, 3, 1.5)
-          ctx.fillStyle = studioTheme.accentGold
-          ctx.fill()
-
-          // Kid-angle insight glass strip
-          if (hintLines.length > 0) {
-            const boxY = ruleY + 12
-            drawRoundedRect(ctx, heroX + 18, boxY, heroW - 36, hintBoxH, 10)
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
-            ctx.fill()
-            ctx.font = `500 12.2px ${SANS_FONT}`
-            ctx.fillStyle = '#FFF6DC'
-            ctx.textAlign = 'left'
-            ctx.textBaseline = 'top'
-            hintLines.forEach((lineTxt, i) => {
-              ctx.fillText(lineTxt, heroX + 26, boxY + 8 + i * 18)
-            })
-          }
-        } else {
-          ctx.font = `700 16.5px ${SERIF_FONT}`
-          const headlineLines = wrapPlainText(ctx, headline, heroW - 28, 2)
-          ctx.save()
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
-          ctx.shadowBlur = 8
-          ctx.shadowOffsetY = 2
-          ctx.fillStyle = '#FFFDF7'
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'bottom'
-          const baseBottom = heroY + heroH - 13
-          headlineLines.forEach((hLine, i) => {
-            const offsetFromBottom = (headlineLines.length - 1 - i) * 23
-            ctx.fillText(hLine, heroX + 14, baseBottom - offsetFromBottom)
-          })
-          ctx.restore()
+        const backdrop = (activeNews && customPhotos.get(activeNews.id)) || windowImg
+        if (backdrop) {
+          drawCoverImage(
+            ctx,
+            backdrop,
+            backdrop.naturalWidth,
+            backdrop.naturalHeight,
+            0,
+            0,
+            width,
+            height,
+            0.4,
+            0.5,
+          )
         }
+
+        const scrim = ctx.createLinearGradient(0, 0, 0, height)
+        scrim.addColorStop(0, '#0b273af5')
+        scrim.addColorStop(0.15, '#0d293bd6')
+        scrim.addColorStop(0.3, '#142f4090')
+        scrim.addColorStop(0.49, 'rgba(20, 47, 64, 0)')
+        scrim.addColorStop(0.67, '#30231019')
+        scrim.addColorStop(1, '#2519088c')
+        ctx.fillStyle = scrim
+        ctx.fillRect(0, 0, width, height)
       }
 
-      ctx.restore()
+      // 1. Persistent Top Masthead
+      drawV4Masthead(ctx, width, settings.showTitle, mastRightText)
 
-      // Crisp white hero matte frame border
-      drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)'
-      ctx.lineWidth = 3
-      ctx.stroke()
+      // 2. Opening 6-city weather grid OR News slug + crisp white headline
+      const showMultiCityInOpening =
+        isOpeningStage && settings.showWeatherBar && settings.weatherCities.length > 1
+      if (showMultiCityInOpening) {
+        drawOpeningWeatherGrid(ctx, settings.weatherCities)
+      } else {
+        const newsIndex = getNewsIndexLabel(activeLine?.section)
+        if (newsIndex) {
+          ctx.font = `700 17px ${MONO_FONT}`
+          ctx.fillStyle = '#ffdc8a'
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(newsIndex, 26, 114)
+          const idxW = ctx.measureText(newsIndex).width
+          ctx.fillStyle = '#ffc750'
+          ctx.fillRect(26 + idxW + 12, 113, 24, 2)
+          ctx.font = `700 17px ${SANS_FONT}`
+          ctx.fillStyle = '#ffdc8a'
+          ctx.fillText(SLOT_SHORT_LABEL[activeNews?.slotType || 'education'], 26 + idxW + 48, 114)
+        }
 
-      // 4. Rounded-Square Animated Cast Dock
-      const activeSpeaker = activeSeg?.kind === 'line' && activeSeg.line ? activeSeg.line.speaker : null
-      const dockCenterY = heroY + heroH + 58
-      drawStyleCCastDock(ctx, width, dockCenterY, activeSpeaker, avatarImages, elapsedSec)
+        const headline = isOpeningStage
+          ? '早安，小太阳！'
+          : isClosingStage
+            ? '背好书包，明天早安见'
+            : activeNews?.title || selectedList[0]?.title || settings.morningQuote
+        const headSize = isOpeningStage ? 34 : headline.length > 26 ? 31 : headline.length > 18 ? 35 : 40
+        const headLineH = Math.round(headSize * 1.26)
 
-      // 5. High-Contrast Espresso-Gold Subtitle Card (ZERO truncation, auto-fit full text)
-      const subX = 18
-      const subY = dockCenterY + 76
-      const subW = width - 36
-      const subH = height - subY - 16
+        ctx.save()
+        ctx.font = `800 ${headSize}px ${SANS_FONT}`
+        ctx.shadowColor = 'rgba(12, 44, 60, 0.52)'
+        ctx.shadowBlur = 9
+        ctx.shadowOffsetY = 2
+        ctx.fillStyle = '#fffefa'
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'top'
+        const hLines = wrapPlainText(ctx, headline, width - 52, 3)
+        const headY = isOpeningStage ? 84 : 141
+        const headX = isOpeningStage ? 26 : 24
+        hLines.forEach((lineText, idx) => {
+          ctx.fillText(lineText, headX, headY + idx * headLineH)
+        })
+        ctx.restore()
+      }
+
+      // 3. Fixed-geometry Dialogue Card (left=20, bottom=129 => y=337..639, width=346, height=302)
+      const boxX = 20
+      const boxW = 346
+      const boxH = 302
+      const boxY = height - 129 - boxH
 
       ctx.save()
-      ctx.shadowColor = 'rgba(31, 24, 20, 0.45)'
-      ctx.shadowBlur = 22
-      ctx.shadowOffsetY = 10
-      const subGrad = ctx.createLinearGradient(subX, subY, subX + subW, subY + subH)
-      subGrad.addColorStop(0, '#2C221C')
-      subGrad.addColorStop(1, '#1F1814')
-      drawRoundedRect(ctx, subX, subY, subW, subH, 20)
-      ctx.fillStyle = subGrad
+      ctx.shadowColor = 'rgba(27, 27, 21, 0.16)'
+      ctx.shadowBlur = 12
+      ctx.shadowOffsetY = 3
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 18)
+      ctx.fillStyle = 'rgba(14, 41, 51, 0.95)'
       ctx.fill()
       ctx.restore()
 
-      drawRoundedRect(ctx, subX, subY, subW, subH, 20)
-      ctx.strokeStyle = '#E9B963'
+      // Single active speaker circular avatar + gold name
+      const avatarSize = 38
+      const avatarX = boxX + 21
+      const avatarY = boxY + 16
+      const avatarImg = avatarImages[activeSpeaker]
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.fillStyle = '#183948'
+      ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize)
+      if (avatarImg) {
+        drawCoverImage(ctx, avatarImg, avatarImg.naturalWidth, avatarImg.naturalHeight, avatarX, avatarY, avatarSize, avatarSize)
+      }
+      ctx.restore()
+
+      ctx.beginPath()
+      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 1, 0, Math.PI * 2)
+      ctx.strokeStyle = SPEAKER_RING[activeSpeaker]
       ctx.lineWidth = 2
       ctx.stroke()
 
-      // Top metadata row inside subtitle card: Speaker pill + Timestamp
-      const metaY = subY + 14
-      if (activeSpeaker) {
-        const sp = SPEAKER_PROFILES[activeSpeaker]
-        const pillTheme = DARK_PILL_STYLE[activeSpeaker]
-        const pillText = `${sp.name} · ${activeSeg?.line?.emotion || '温柔'}`
-        ctx.font = `700 11.5px ${SANS_FONT}`
-        const pw = ctx.measureText(pillText).width + 20
-        drawRoundedRect(ctx, subX + 16, metaY, pw, 22, 11)
-        ctx.fillStyle = pillTheme.bg
-        ctx.fill()
-        ctx.strokeStyle = pillTheme.border
-        ctx.lineWidth = 1
-        ctx.stroke()
-        ctx.fillStyle = pillTheme.text
-        ctx.textAlign = 'left'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(pillText, subX + 26, metaY + 11)
-      } else {
-        const pillText = activeSeg?.kind === 'intro' ? '早安寄语' : settings.showTitle
-        ctx.font = `700 11.5px ${SANS_FONT}`
-        const pw = ctx.measureText(pillText).width + 20
-        drawRoundedRect(ctx, subX + 16, metaY, pw, 22, 11)
-        ctx.fillStyle = 'rgba(233, 185, 99, 0.16)'
-        ctx.fill()
-        ctx.strokeStyle = 'rgba(233, 185, 99, 0.45)'
-        ctx.lineWidth = 1
-        ctx.stroke()
-        ctx.fillStyle = '#FFD166'
-        ctx.textAlign = 'left'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(pillText, subX + 26, metaY + 11)
-      }
-
-      // Live playback clock on right of subtitle header
-      ctx.font = `600 11px "JetBrains Mono", monospace`
-      ctx.fillStyle = '#B8A590'
-      ctx.textAlign = 'right'
+      ctx.font = `700 18px ${SANS_FONT}`
+      ctx.fillStyle = '#ffdb86'
+      ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
-      ctx.fillText(
-        `${formatClock(Math.min(elapsedSec, totalDurationSec))} / ${formatClock(totalDurationSec)}`,
-        subX + subW - 16,
-        metaY + 11,
-      )
+      ctx.fillText(SPEAKER_PROFILES[activeSpeaker].name, avatarX + avatarSize + 12, avatarY + avatarSize / 2)
 
-      // Full auto-fitted highlighted subtitle body
-      const subText =
-        activeSeg?.kind === 'intro'
-          ? settings.morningQuote
-          : activeSeg?.line?.text || '祝小朋友和大朋友今天元气满满！'
-
-      const textAreaTop = metaY + 32
-      const textAreaHeight = Math.max(48, subY + subH - textAreaTop - 14)
-      const textAreaWidth = subW - 32
-      const fitted = fitHighlightSubtitleLines(ctx, subText, textAreaWidth, textAreaHeight)
+      // Unified 22px dialogue body (vertically centered inside text area, zero truncation)
+      const subText = isIntroSeg
+        ? settings.morningQuote
+        : activeLine?.text || settings.morningQuote || '祝小朋友和大朋友今天元气满满！'
+      const textTop = boxY + 67
+      const textH = boxH - 67 - 16
+      const textW = boxW - 38
+      const fitted = fitV4DialogueLines(ctx, subText, textW, textH)
 
       const totalTextH = fitted.lines.length * fitted.lineHeight
-      const startTextY = textAreaTop + Math.max(0, (textAreaHeight - totalTextH) / 2)
+      const startTextY = textTop + Math.max(0, (textH - totalTextH) / 2)
 
-      ctx.font = `600 ${fitted.fontSize}px ${SANS_FONT}`
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
       fitted.lines.forEach((charList, lineIdx) => {
-        let curX = subX + 16
+        let curX = boxX + 19
         const curY = startTextY + lineIdx * fitted.lineHeight
         for (const item of charList) {
-          ctx.fillStyle = item.highlight ? '#FFD166' : '#FFFBF2'
+          ctx.font = `${item.highlight ? 800 : 600} ${fitted.fontSize}px ${SANS_FONT}`
+          ctx.fillStyle = item.highlight ? '#ffda79' : '#fffdf3'
           ctx.fillText(item.ch, curX, curY)
           curX += ctx.measureText(item.ch).width
         }
@@ -1074,7 +810,7 @@ export async function exportMorningNewsVideo({
   const blob = await recordingPromise
   await cleanupStreams()
 
-  onProgress(100, `9:16 儿童晨间新闻成片（${resSpec.width}×${resSpec.height} .${extension}）导出完成！`)
+  onProgress(100, `V4 窗边电台成片（${resSpec.width}×${resSpec.height} .${extension}）导出完成！`)
   return {
     blob,
     videoUrl: URL.createObjectURL(blob),

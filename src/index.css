@@ -35,6 +35,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.font-editorial {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", Georgia, serif;
+}
+
+/* Subtle warm cotton paper grain for the 9:16 editorial broadcast canvas */
+.editorial-paper-stage {
+  background-color: #f9f4ea;
+  background-image:
+    radial-gradient(circle at 86% 12%, rgba(226, 179, 108, 0.14), transparent 38%),
+    radial-gradient(circle at 12% 88%, rgba(196, 146, 106, 0.11), transparent 42%),
+    linear-gradient(180deg, #fbf7ef 0%, #f7f0e2 56%, #f2e8d6 100%);
+}
+
+.editorial-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+}
+
 /* Tactile warm picture-book paper surface */
 .paper-card {
   background: var(--bg-paper);

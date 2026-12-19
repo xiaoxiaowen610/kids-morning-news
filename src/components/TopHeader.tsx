@@ -1,4 +1,4 @@
-import { Settings2, Sun } from 'lucide-react'
+import { RotateCcw, Settings2, Sun } from 'lucide-react'
 import type { StudioSettings } from '../types/news'
 
 export type StudioStep = 1 | 2 | 3 | 4
@@ -7,7 +7,7 @@ const STEPS: { id: StudioStep; label: string; hint: string }[] = [
   { id: 1, label: '双源选题池', hint: '黄金3条 + 防吓人过滤' },
   { id: 2, label: '去AI味剧本', hint: '三角色温情对话' },
   { id: 3, label: '双TTS配音', hint: '逐句合成 · 主备切换' },
-  { id: 4, label: '预览与导出', hint: '9:16 成片 + 字幕' },
+  { id: 4, label: '预览与导出', hint: '1080P 成片 + 字幕' },
 ]
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
   onStepChange: (s: StudioStep) => void
   settings: StudioSettings
   onOpenConfig: () => void
+  onStartNewEpisode: () => void
 }
 
 function StatusDot({ on, label }: { on: boolean; label: string }) {
@@ -26,7 +27,7 @@ function StatusDot({ on, label }: { on: boolean; label: string }) {
   )
 }
 
-export default function TopHeader({ step, onStepChange, settings, onOpenConfig }: Props) {
+export default function TopHeader({ step, onStepChange, settings, onOpenConfig, onStartNewEpisode }: Props) {
   const newsLive = !!(settings.news.primary.apiKey || settings.news.backup.apiKey)
   const ttsLive = !!(settings.tts.primary.apiKey || settings.tts.backup.apiKey)
 
@@ -80,11 +81,20 @@ export default function TopHeader({ step, onStepChange, settings, onOpenConfig }
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-2.5">
           <div className="hidden flex-col gap-0.5 2xl:flex">
             <StatusDot on={newsLive} label={newsLive ? '新闻源已接入' : '新闻源 · 演示池'} />
             <StatusDot on={ttsLive} label={ttsLive ? 'TTS 已接入' : 'TTS · 零 Key 示范'} />
           </div>
+          <button
+            id="new-episode-btn"
+            onClick={onStartNewEpisode}
+            title="重置草稿并刷新为今日日期"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EBE0CE] bg-[#FFFDF8] px-3 py-2 text-[12.5px] font-semibold text-[#6B5E52] transition hover:border-[#F59E0B] hover:text-[#2A221B]"
+          >
+            <RotateCcw size={14} />
+            开启新一期
+          </button>
           <button
             id="open-api-config"
             onClick={onOpenConfig}

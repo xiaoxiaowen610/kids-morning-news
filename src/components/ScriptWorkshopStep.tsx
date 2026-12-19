@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, CheckCircle2, Plus, Quote, Trash2, Volume2, Wand2, AlertTriangle } from 'lucide-react'
 import { MORNING_QUOTES, SPEAKER_PROFILES } from '../data/defaults'
-import { SPEAKER_AVATARS } from '../data/storybookAssets'
+import { getSpeakerAvatar } from '../data/storybookAssets'
 import { checkAntiAiQuality, estimateLineDurationSec, generateWarmKidsScript } from '../services/scriptService'
 import { speakLineWithBrowserVoice } from '../services/ttsService'
 import type { NewsItem, ScriptLine, SpeakerRole, StudioSettings } from '../types/news'
@@ -39,21 +39,46 @@ export default function ScriptWorkshopStep({
     setBusy(false)
   }
 
+  const handleQuoteChange = (nextQuote: string) => {
+    const prevQuote = settings.morningQuote
+    onSettingsChange({ ...settings, morningQuote: nextQuote })
+    if (lines.length > 0 && lines[0].section === 'opening' && prevQuote && lines[0].text.includes(prevQuote)) {
+      const updatedText = lines[0].text.replace(prevQuote, nextQuote)
+      if (lines[0].audioUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(lines[0].audioUrl)
+      }
+      onLinesChange(
+        lines.map((l, idx) =>
+          idx === 0
+            ? {
+                ...l,
+                text: updatedText,
+                estimatedSec: estimateLineDurationSec(updatedText),
+                audioUrl: undefined,
+                audioDurationSec: undefined,
+                ttsStatus: 'idle',
+              }
+            : l,
+        ),
+      )
+    }
+  }
+
   const updateLine = (id: string, patch: Partial<ScriptLine>) => {
     onLinesChange(
       lines.map((l) => {
         if (l.id !== id) return l
         const next = { ...l, ...patch }
-        if (patch.text !== undefined) {
-          next.estimatedSec = estimateLineDurationSec(patch.text)
+        if (patch.text !== undefined || patch.speaker !== undefined) {
+          if (l.audioUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(l.audioUrl)
+          }
           next.audioUrl = undefined
           next.audioDurationSec = undefined
           next.ttsStatus = 'idle'
         }
-        if (patch.speaker !== undefined) {
-          next.audioUrl = undefined
-          next.audioDurationSec = undefined
-          next.ttsStatus = 'idle'
+        if (patch.text !== undefined) {
+          next.estimatedSec = estimateLineDurationSec(patch.text)
         }
         return next
       }),
@@ -118,7 +143,7 @@ export default function ScriptWorkshopStep({
               <button
                 key={q}
                 id={`quote-option-${i}`}
-                onClick={() => onSettingsChange({ ...settings, morningQuote: q })}
+                onClick={() => handleQuoteChange(q)}
                 className={`max-w-full rounded-xl px-3 py-2 text-left text-[12px] leading-relaxed transition ${
                   settings.morningQuote === q
                     ? 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#FCD34D]'
@@ -133,7 +158,7 @@ export default function ScriptWorkshopStep({
             id="custom-quote-input"
             className="field-input mt-2"
             value={settings.morningQuote}
-            onChange={(e) => onSettingsChange({ ...settings, morningQuote: e.target.value })}
+            onChange={(e) => handleQuoteChange(e.target.value)}
             placeholder="也可以自己写一句今天的寄语"
           />
         </div>
@@ -173,7 +198,7 @@ export default function ScriptWorkshopStep({
                   <p className="mb-2 mt-4 text-[12px] font-bold tracking-wide text-[#B45309]">{line.sectionLabel}</p>
                 )}
                 <div id={`script-line-${idx}`} className="paper-card flex gap-3 rounded-2xl p-3">
-                  <img src={SPEAKER_AVATARS[line.speaker]} alt={p.name} className="h-11 w-11 shrink-0 rounded-full" />
+                  <img src={getSpeakerAvatar(line.speaker, settings.customAvatars)} alt={p.name} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <select

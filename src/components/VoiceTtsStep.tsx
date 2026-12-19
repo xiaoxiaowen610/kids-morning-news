@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
-import { AudioLines, CheckCircle2, Loader2, Mic2, Play, RotateCw, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AudioLines, CheckCircle2, Loader2, Mic2, Play, RotateCw, ShieldCheck, Square } from 'lucide-react'
 import { SPEAKER_PROFILES } from '../data/defaults'
-import { SPEAKER_AVATARS } from '../data/storybookAssets'
-import { speakLineWithBrowserVoice, synthesizeScriptLineWithFailover } from '../services/ttsService'
+import { getSpeakerAvatar } from '../data/storybookAssets'
+import { speakLineWithBrowserVoice, stopBrowserSpeech, synthesizeScriptLineWithFailover } from '../services/ttsService'
 import type { ScriptLine, SpeakerRole, StudioSettings } from '../types/news'
 
 interface Props {
@@ -16,8 +16,25 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState(0)
   const [logs, setLogs] = useState<string[]>([])
+  const [playingId, setPlayingId] = useState<string | null>(null)
   const linesRef = useRef(lines)
-  linesRef.current = lines
+  useEffect(() => {
+    linesRef.current = lines
+  }, [lines])
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null)
+
+  const stopPreviewAudio = () => {
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause()
+      activeAudioRef.current.onended = null
+      activeAudioRef.current.onerror = null
+      activeAudioRef.current = null
+    }
+    stopBrowserSpeech()
+    setPlayingId(null)
+  }
+
+  useEffect(() => () => stopPreviewAudio(), [])
 
   const hasPrimary = settings.tts.primary.enabled && !!settings.tts.primary.apiKey
   const hasBackup = settings.tts.backup.enabled && !!settings.tts.backup.apiKey
@@ -25,7 +42,13 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
   const totalSec = lines.reduce((s, l) => s + (l.audioDurationSec ?? l.estimatedSec) + l.pauseAfterMs / 1000, 0)
 
   const patchLine = (id: string, patch: Partial<ScriptLine>) => {
-    const next = linesRef.current.map((l) => (l.id === id ? { ...l, ...patch } : l))
+    const next = linesRef.current.map((l) => {
+      if (l.id !== id) return l
+      if (patch.audioUrl && l.audioUrl && l.audioUrl !== patch.audioUrl && l.audioUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(l.audioUrl)
+      }
+      return { ...l, ...patch }
+    })
     linesRef.current = next
     onLinesChange(next)
   }
@@ -43,6 +66,7 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
   }
 
   const synthAll = async () => {
+    stopPreviewAudio()
     setRunning(true)
     setLogs([])
     setProgress(0)
@@ -55,11 +79,28 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
   }
 
   const playLine = (line: ScriptLine) => {
-    const isRealVoice = line.ttsStatus === 'done' || (line.ttsProviderUsed && !line.ttsProviderUsed.includes('零 Key') && !line.ttsProviderUsed.includes('本地'))
+    if (playingId === line.id) {
+      stopPreviewAudio()
+      return
+    }
+    stopPreviewAudio()
+    setPlayingId(line.id)
+
+    const isRealVoice =
+      line.ttsStatus === 'done' ||
+      (line.ttsProviderUsed && !line.ttsProviderUsed.includes('零 Key') && !line.ttsProviderUsed.includes('本地'))
+
     if (line.audioUrl && isRealVoice) {
-      new Audio(line.audioUrl).play().catch(() => {})
+      const audio = new Audio(line.audioUrl)
+      activeAudioRef.current = audio
+      audio.onended = () => setPlayingId((cur) => (cur === line.id ? null : cur))
+      audio.onerror = () => setPlayingId((cur) => (cur === line.id ? null : cur))
+      audio.play().catch(() => setPlayingId((cur) => (cur === line.id ? null : cur)))
     } else {
-      speakLineWithBrowserVoice(line)
+      const started = speakLineWithBrowserVoice(line, () => {
+        setPlayingId((cur) => (cur === line.id ? null : cur))
+      })
+      if (!started) setPlayingId(null)
     }
   }
 
@@ -133,10 +174,11 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
       <ol className="space-y-2">
         {lines.map((line, idx) => {
           const p = SPEAKER_PROFILES[line.speaker]
+          const isPlaying = playingId === line.id
           return (
             <li key={line.id} id={`tts-line-${idx}`} className="paper-card flex items-center gap-3 rounded-2xl px-3 py-2.5">
               <span className="font-mono-num w-6 text-[11px] text-[#D9C7AD]">{String(idx + 1).padStart(2, '0')}</span>
-              <img src={SPEAKER_AVATARS[line.speaker]} alt="" className="h-8 w-8 rounded-full" />
+              <img src={getSpeakerAvatar(line.speaker, settings.customAvatars)} alt="" className="h-8 w-8 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] text-[#2A221B]">
                   <span className={`mr-1.5 font-bold ${p.accentText}`}>{p.name}</span>
@@ -154,8 +196,12 @@ export default function VoiceTtsStep({ settings, lines, onLinesChange, onNext }:
               ) : line.ttsStatus === 'done' || line.ttsStatus === 'fallback' ? (
                 <CheckCircle2 size={16} className={line.ttsStatus === 'done' ? 'text-[#10B981]' : 'text-[#F59E0B]'} />
               ) : null}
-              <button title="试听" onClick={() => playLine(line)} className="rounded-lg p-1.5 text-[#6B5E52] hover:bg-[#FAF3E6]">
-                <Play size={15} />
+              <button
+                title={isPlaying ? '停止试听' : '试听'}
+                onClick={() => playLine(line)}
+                className={`rounded-lg p-1.5 transition ${isPlaying ? 'bg-[#FEF3C7] text-[#EA580C]' : 'text-[#6B5E52] hover:bg-[#FAF3E6]'}`}
+              >
+                {isPlaying ? <Square size={14} /> : <Play size={15} />}
               </button>
               <button title="重新合成" disabled={running} onClick={() => synthOne(line)} className="rounded-lg p-1.5 text-[#9A8C7E] hover:bg-[#FAF3E6]">
                 <RotateCw size={15} />

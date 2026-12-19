@@ -1,4 +1,5 @@
-import type { NewsItem, ScriptLine, SpeakerRole, StudioSettings } from '../types/news'
+import type { NewsItem, ScriptLine, ScriptLlmConfig, SpeakerRole, StudioSettings } from '../types/news'
+import { smartFetch } from './proxyFetch'
 
 export const BANNED_AI_WORDS = [
   '大家好',
@@ -433,7 +434,7 @@ export async function generateWarmKidsScript(
         .map((n, i) => `新闻${i + 1} [${n.slotType}]：${n.title}\n摘要：${n.summary}\n切入提示：${n.kidsAngleHint}`)
         .join('\n\n')
 
-      const res = await fetch(settings.llm.baseUrl, {
+      const res = await smartFetch(settings.llm.baseUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -447,6 +448,7 @@ export async function generateWarmKidsScript(
             { role: 'user', content: userPrompt },
           ],
         }),
+        useLocalProxy: settings.useLocalProxy,
       })
 
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -504,6 +506,37 @@ export async function generateWarmKidsScript(
     lines: buildLocalWarmScript(safeSelected, settings),
     usedLlm: false,
     note: '已使用内置「温情绘本三角色编剧引擎」生成，0 条禁用 AI 腔。',
+  }
+}
+
+export async function testLlmEndpoint(
+  llm: ScriptLlmConfig,
+  useLocalProxy: boolean,
+): Promise<{ ok: boolean; message: string }> {
+  if (!llm.baseUrl.trim()) return { ok: false, message: '请先填写接口地址' }
+  if (!llm.apiKey.trim()) return { ok: false, message: '请先填写 API Key' }
+  try {
+    const res = await smartFetch(llm.baseUrl.trim(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${llm.apiKey.trim()}`,
+      },
+      body: JSON.stringify({
+        model: llm.model || 'gpt-4o-mini',
+        max_tokens: 16,
+        messages: [{ role: 'user', content: '回复“早安”两个字即可。' }],
+      }),
+      useLocalProxy,
+    })
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}` }
+    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+    const reply = json.choices?.[0]?.message?.content?.trim()
+    return reply
+      ? { ok: true, message: `连接成功（模型回复：${reply.slice(0, 12)}）` }
+      : { ok: false, message: '接口返回格式不含 choices' }
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : '连接失败' }
   }
 }
 

@@ -1,0 +1,188 @@
+{
+  "dateYmd": "2026-12-20",
+  "dateLabel": "12 月 20 日　周日",
+  "showTitle": "小太阳早安新闻",
+  "openingTitle": "早安，小太阳！",
+  "closingTitleLines": ["周末暖暖的", "明天早安见"],
+  "publishTitle": "12月20日儿童早安新闻｜太空“交通指挥中心”上线、澳门回归27周年、黄河飘起21公里冰花、全国快递将破2000亿件！",
+  "closingQuestion": "太空守护中心、澳门三万盆鲜花、黄河上的冰花，还有每天五点六亿个快递，今天你最想聊聊哪一条？",
+  "hashtags": [
+    "#小太阳早安新闻",
+    "#儿童早间新闻",
+    "#每天三分钟看世界",
+    "#亲子早教",
+    "#涨知识"
+  ],
+  "weatherCities": [
+    { "city": "北京", "temp": "-9°C" },
+    { "city": "上海", "temp": "3°C" },
+    { "city": "广州", "temp": "6°C" },
+    { "city": "成都", "temp": "0°C" },
+    { "city": "杭州", "temp": "0°C" },
+    { "city": "哈尔滨", "temp": "-16°C" }
+  ],
+  "stories": [
+    {
+      "id": "story-space-safety",
+      "category": "航天",
+      "publishedDate": "2026-12-20",
+      "titleLines": ["国家太空安全中心", "正式挂牌运行"],
+      "sources": [
+        { "name": "人民日报 / 人民网", "url": "https://www.people.com.cn/" }
+      ]
+    },
+    {
+      "id": "story-macao-27",
+      "category": "纪念",
+      "publishedDate": "2026-12-20",
+      "titleLines": ["澳门回归 27 周年", "中式步操首次亮相"],
+      "sources": [
+        { "name": "澳门特别行政区政府新闻局", "url": "https://www.gov.mo/" }
+      ]
+    },
+    {
+      "id": "story-yellow-river-ice",
+      "category": "自然",
+      "publishedDate": "2026-12-19",
+      "titleLines": ["黄河宁夏段飘流凌", "进入年度凌汛期"],
+      "sources": [
+        { "name": "央视新闻 / 央广网", "url": "https://news.cctv.com/" }
+      ]
+    },
+    {
+      "id": "story-express-200b",
+      "category": "生活",
+      "publishedDate": "2026-12-18",
+      "titleLines": ["全国快递年业务量", "即将突破两千亿件"],
+      "sources": [
+        { "name": "国家邮政局 / 中国经济网", "url": "https://www.ce.cn/" }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "section": "opening",
+      "speaker": "sister",
+      "text": "早安呀！今天是十二月二十日星期天，太空里多了两位“安全管家”，澳门也迎来了回归二十七周年，端好热牛奶一起来听新闻吧！",
+      "highlights": ["安全管家", "二十七周年"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "opening",
+      "speaker": "parent",
+      "text": "今天全国依然比较冷，北京零下九度，哈尔滨零下十六度，杭州零度还有可能飘雪，广州早上也只有六度，周末出门记得把厚外套和手套戴好。",
+      "highlights": ["零下九度", "零下十六度", "厚外套和手套"],
+      "pauseAfterMs": 320
+    },
+    {
+      "section": "news-1",
+      "speaker": "brother",
+      "storyId": "story-space-safety",
+      "text": "先看今天人民日报报道的航天消息：国家太空安全应急处置控制中心和国家空间目标监视中心，近日正式挂牌运行了。",
+      "highlights": ["太空安全应急处置控制中心", "空间目标监视中心"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-1",
+      "speaker": "sister",
+      "storyId": "story-space-safety",
+      "text": "太空那么大，卫星在天上飞也需要专门的中心来照看吗？",
+      "highlights": ["专门的中心"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-1",
+      "speaker": "parent",
+      "storyId": "story-space-safety",
+      "text": "现在地球轨道上的卫星和太空碎片越来越多，空间目标监视中心就像千里雷达，随时盯紧每一块碎片，应急处置中心则负责提前预警、协调避让，保护航天器平安飞行。",
+      "highlights": ["太空碎片", "协调避让"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-2",
+      "speaker": "brother",
+      "storyId": "story-macao-27",
+      "text": "第二条消息来自澳门！今天是澳门回归祖国二十七周年纪念日，早上八点，金莲花广场举行了隆重的升旗仪式。",
+      "highlights": ["澳门回归祖国二十七周年", "金莲花广场"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-2",
+      "speaker": "sister",
+      "storyId": "story-macao-27",
+      "text": "听说今年的升旗仪式特别整齐，还第一次在回归纪念日亮相了中式队列步操呢！",
+      "highlights": ["中式队列步操"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-2",
+      "speaker": "parent",
+      "storyId": "story-macao-27",
+      "text": "除了升旗，澳门龙环葡韵这几天还摆出了大约三万盆鲜花举办冬季花卉展，邮局也推出了二十七周年纪念邮戳，整座城市都很喜庆。",
+      "highlights": ["三万盆鲜花", "纪念邮戳"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-3",
+      "speaker": "brother",
+      "storyId": "story-yellow-river-ice",
+      "text": "再来看一条冬天的自然奇观：受冷空气影响，黄河宁夏石嘴山段出现了今年冬天第一次流凌，流凌带长达二十一公里。",
+      "highlights": ["第一次流凌", "二十一公里"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-3",
+      "speaker": "sister",
+      "storyId": "story-yellow-river-ice",
+      "text": "“流凌”听起来好有诗意呀，是不是河水结成一块块冰，顺着黄河慢慢漂呀？",
+      "highlights": ["一块块冰"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-3",
+      "speaker": "parent",
+      "storyId": "story-yellow-river-ice",
+      "text": "答对啦！这些在河面上漂动的浮冰就叫流凌，标志着这段黄河正式进入凌汛期。水利工作人员已经开启巡查和水库调度，防止冰块堆积堵住河道。",
+      "highlights": ["凌汛期", "水库调度"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "news-4",
+      "speaker": "brother",
+      "storyId": "story-express-200b",
+      "text": "最后一条跟咱们家门口有关：国家邮政局最新公布，前十一个月全国快递量已经达到一千八百六十九点九亿件，今年很快就要首次突破两千亿件啦！",
+      "highlights": ["首次突破两千亿件"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-4",
+      "speaker": "sister",
+      "storyId": "story-express-200b",
+      "text": "哇，两千亿个包裹也太多了吧！平均下来，每天全国得有多少个快递在路上跑呀？",
+      "highlights": ["每天全国"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "news-4",
+      "speaker": "parent",
+      "storyId": "story-express-200b",
+      "text": "平均每天有大约五点六亿件快递在奔跑，算下来今年全国每人差不多收到一百四十五件以上，而且越来越多包裹能直接包邮送到山村和边疆地区。",
+      "highlights": ["五点六亿件", "一百四十五件"],
+      "pauseAfterMs": 360
+    },
+    {
+      "section": "closing",
+      "speaker": "sister",
+      "text": "太空守护中心、澳门三万盆鲜花、黄河上的冰花，还有每天五点六亿个快递，今天早饭桌上你最想聊哪一件呢？",
+      "highlights": ["早饭桌上"],
+      "pauseAfterMs": 220
+    },
+    {
+      "section": "closing",
+      "speaker": "brother",
+      "text": "今天的新鲜事就播报到这儿啦，星期天记得多休息、穿暖和，我们明天早安见！",
+      "highlights": ["明天早安见"],
+      "pauseAfterMs": 450
+    }
+  ]
+}

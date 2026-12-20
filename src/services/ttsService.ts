@@ -1,5 +1,6 @@
 import { SPEAKER_PROFILES } from '../data/defaults'
 import type { ScriptLine, SpeakerRole, StudioSettings } from '../types/news'
+import { smartFetch } from './proxyFetch'
 
 export interface TtsSynthesisResult {
   audioUrl: string
@@ -106,7 +107,7 @@ async function callFishAudioPrimary(
     payload.reference_id = voiceId
   }
 
-  const res = await fetch(primary.baseUrl, {
+  const res = await smartFetch(primary.baseUrl, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${primary.apiKey.trim()}`,
@@ -114,6 +115,7 @@ async function callFishAudioPrimary(
       model: primary.model || 's2-pro',
     },
     body: JSON.stringify(payload),
+    useLocalProxy: settings.useLocalProxy,
   })
 
   if (!res.ok) {
@@ -135,6 +137,15 @@ async function callBackupTts(
   const voiceId = backup.voices[line.speaker]?.trim() || 'alloy'
 
   const isMinimax = backup.baseUrl.includes('minimax')
+  let requestUrl = backup.baseUrl.trim()
+  if (isMinimax && backup.groupId?.trim()) {
+    const parsed = new URL(requestUrl)
+    if (!parsed.searchParams.has('GroupId')) {
+      parsed.searchParams.set('GroupId', backup.groupId.trim())
+    }
+    requestUrl = parsed.toString()
+  }
+
   const body = isMinimax
     ? {
         model: backup.model || 'speech-02-hd',
@@ -157,13 +168,14 @@ async function callBackupTts(
         response_format: 'mp3',
       }
 
-  const res = await fetch(backup.baseUrl, {
+  const res = await smartFetch(requestUrl, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${backup.apiKey.trim()}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
+    useLocalProxy: settings.useLocalProxy,
   })
 
   if (!res.ok) {
@@ -190,11 +202,45 @@ async function callBackupTts(
   return blob
 }
 
+export async function testTtsEndpoint(
+  kind: 'primary' | 'backup',
+  settings: StudioSettings,
+): Promise<{ ok: boolean; message: string }> {
+  const cfg = kind === 'primary' ? settings.tts.primary : settings.tts.backup
+  if (!cfg.baseUrl.trim()) return { ok: false, message: '请先填写接口地址' }
+  if (!cfg.apiKey.trim()) return { ok: false, message: '请先填写 API Key' }
+
+  const sampleLine: ScriptLine = {
+    id: 'test-line',
+    section: 'opening',
+    sectionLabel: '连接测试',
+    speaker: 'sister',
+    text: '早安呀，小太阳！',
+    emotion: '元气',
+    pauseAfterMs: 180,
+    estimatedSec: 2,
+    ttsStatus: 'idle',
+  }
+
+  try {
+    const blob =
+      kind === 'primary'
+        ? await callFishAudioPrimary(sampleLine, settings)
+        : await callBackupTts(sampleLine, settings)
+    const sec = await measureAudioBlobDuration(blob, 2)
+    return { ok: true, message: `合成成功（${(blob.size / 1024).toFixed(1)} KB · ${sec.toFixed(1)}s）` }
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : '连接失败' }
+  }
+}
+
 export async function synthesizeScriptLineWithFailover(
   line: ScriptLine,
   settings: StudioSettings,
 ): Promise<TtsSynthesisResult> {
   const { primary, backup } = settings.tts
+  let primaryErrorReason = ''
+  let backupErrorReason = ''
 
   // 1. Primary Fish Audio (Monthly)
   if (primary.enabled && primary.apiKey.trim()) {
@@ -210,41 +256,25 @@ export async function synthesizeScriptLineWithFailover(
         log: `「${SPEAKER_PROFILES[line.speaker].name}」主源 Fish Audio 合成成功（${durationSec.toFixed(1)}s）`,
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '网络异常'
-      // Fall through to backup immediately
-      if (backup.enabled && backup.apiKey.trim()) {
-        try {
-          const blob = await callBackupTts(line, settings)
-          const durationSec = await measureAudioBlobDuration(blob, line.estimatedSec)
-          const audioUrl = URL.createObjectURL(blob)
-          return {
-            audioUrl,
-            durationSec,
-            providerUsed: `${backup.providerName}（已自动兜底）`,
-            status: 'fallback',
-            log: `主源失败（${reason}）→ 备用按量 TTS 兜底成功（${durationSec.toFixed(1)}s）`,
-          }
-        } catch (backupErr) {
-          const bReason = backupErr instanceof Error ? backupErr.message : '网络异常'
-          const demoBlob = createGentleDemoCueWav(line.speaker, line.estimatedSec)
-          return {
-            audioUrl: URL.createObjectURL(demoBlob),
-            durationSec: line.estimatedSec,
-            providerUsed: '本地暖音演播示范（双源不可达兜底）',
-            status: 'fallback',
-            log: `主备源均失败（${reason} / ${bReason}），已切换本地演播提示音轨`,
-          }
-        }
-      }
+      primaryErrorReason = err instanceof Error ? err.message : '网络异常'
     }
   }
 
-  // 2. Backup TTS directly if only backup key is configured
+  // 2. Backup TTS (either as failover after primary error, or directly when only backup is configured)
   if (backup.enabled && backup.apiKey.trim()) {
     try {
       const blob = await callBackupTts(line, settings)
       const durationSec = await measureAudioBlobDuration(blob, line.estimatedSec)
       const audioUrl = URL.createObjectURL(blob)
+      if (primaryErrorReason) {
+        return {
+          audioUrl,
+          durationSec,
+          providerUsed: `${backup.providerName}（已自动兜底）`,
+          status: 'fallback',
+          log: `主源失败（${primaryErrorReason}）→ 备用按量 TTS 兜底成功（${durationSec.toFixed(1)}s）`,
+        }
+      }
       return {
         audioUrl,
         durationSec,
@@ -252,15 +282,32 @@ export async function synthesizeScriptLineWithFailover(
         status: 'done',
         log: `「${SPEAKER_PROFILES[line.speaker].name}」备用按量 TTS 合成成功（${durationSec.toFixed(1)}s）`,
       }
-    } catch {
-      // Fall through to local demo track
+    } catch (backupErr) {
+      backupErrorReason = backupErr instanceof Error ? backupErr.message : '网络异常'
     }
   }
 
-  // 3. Zero-key Demo Mode: pleasant role-coded chime + cadence WAV so timeline & video export work immediately
+  // 3. Fallback / Zero-key Demo Mode with clear diagnostic log when an API call actually failed
   const demoBlob = createGentleDemoCueWav(line.speaker, line.estimatedSec)
+  const audioUrl = URL.createObjectURL(demoBlob)
+  if (primaryErrorReason || backupErrorReason) {
+    const detail = [
+      primaryErrorReason ? `主源：${primaryErrorReason}` : '',
+      backupErrorReason ? `备源：${backupErrorReason}` : '',
+    ]
+      .filter(Boolean)
+      .join(' / ')
+    return {
+      audioUrl,
+      durationSec: line.estimatedSec,
+      providerUsed: '本地暖音演播示范（接口失败兜底）',
+      status: 'fallback',
+      log: `「${SPEAKER_PROFILES[line.speaker].name}」语音合成失败（${detail}），已切换本地演播提示音轨`,
+    }
+  }
+
   return {
-    audioUrl: URL.createObjectURL(demoBlob),
+    audioUrl,
     durationSec: line.estimatedSec,
     providerUsed: '零 Key 示范音轨（预览配浏览器语音）',
     status: 'fallback',

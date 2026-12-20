@@ -12,11 +12,11 @@ export const SPEAKER_PROFILES: Record<SpeakerRole, SpeakerProfile> = {
     name: '朵朵妹妹',
     badge: '6岁 · 好奇提问',
     persona: '软萌爱发问，擅长把大人新闻换算成书包、操场和零花钱视角',
-    accentBg: 'bg-[#FFE4E6]',
-    accentText: 'text-[#BE123C]',
-    accentRing: 'ring-[#FB7185]',
-    hex: '#F43F5E',
-    lightHex: '#FFE4E6',
+    accentBg: 'bg-[#FFF0F2]',
+    accentText: 'text-[#C23B4D]',
+    accentRing: 'ring-[#E86D7C]',
+    hex: '#E05263',
+    lightHex: '#FFF0F2',
     pitch: 1.38,
     rate: 1.04,
   },
@@ -25,11 +25,11 @@ export const SPEAKER_PROFILES: Record<SpeakerRole, SpeakerProfile> = {
     name: '乐乐哥哥',
     badge: '9岁 · 贴心补充',
     persona: '暖心小大人，懂校园日常，帮妹妹接话并照顾大家的感受',
-    accentBg: 'bg-[#E0F2FE]',
-    accentText: 'text-[#0369A1]',
-    accentRing: 'ring-[#38BDF8]',
-    hex: '#0284C7',
-    lightHex: '#E0F2FE',
+    accentBg: 'bg-[#E8F4FC]',
+    accentText: 'text-[#1B5E8A]',
+    accentRing: 'ring-[#4AA0D6]',
+    hex: '#2176AE',
+    lightHex: '#E8F4FC',
     pitch: 1.18,
     rate: 1.02,
   },
@@ -38,11 +38,11 @@ export const SPEAKER_PROFILES: Record<SpeakerRole, SpeakerProfile> = {
     name: '温暖爸爸',
     badge: '温和解答',
     persona: '声音温柔有书卷气，像早饭桌边讲绘本一样把大事讲透，不说教',
-    accentBg: 'bg-[#DCFCE7]',
-    accentText: 'text-[#047857]',
-    accentRing: 'ring-[#34D399]',
-    hex: '#059669',
-    lightHex: '#DCFCE7',
+    accentBg: 'bg-[#E7F6EE]',
+    accentText: 'text-[#1D6B43]',
+    accentRing: 'ring-[#49A674]',
+    hex: '#237A4B',
+    lightHex: '#E7F6EE',
     pitch: 0.92,
     rate: 0.96,
   },
@@ -163,12 +163,18 @@ export const CURATED_DAILY_NEWS: NewsItem[] = [
   },
 ]
 
-function formatTodayLabel(): string {
-  const now = new Date()
-  const month = now.getMonth() + 1
-  const day = now.getDate()
+export function formatTodayLabel(date = new Date()): string {
+  const month = date.getMonth() + 1
+  const day = date.getDate()
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-  return `${month}月${day}日 ${weekdays[now.getDay()]}`
+  return `${month}月${day}日 ${weekdays[date.getDay()]}`
+}
+
+export function formatTodayYmd(date = new Date()): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
@@ -196,9 +202,9 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
       apiKey: '',
       model: 's2-pro',
       voices: {
-        sister: '',
-        brother: '',
-        parent: '',
+        sister: 'd7fed210dc044f98931eb64586fa5cae',
+        brother: 'a70777dbccd044f5afe0fcff32096077',
+        parent: 'd99547e2dad64ce0aa085319a3c9cc56',
       },
       billingNote: '按月套餐 · 情感表现力最强',
     },
@@ -207,6 +213,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
       providerName: 'MiniMax / 豆包语音（按量兜底）',
       baseUrl: 'https://api.minimax.chat/v1/t2a_v2',
       apiKey: '',
+      groupId: '',
       model: 'speech-02-hd',
       voices: {
         sister: 'cute_girl_cn',
@@ -222,11 +229,17 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
     apiKey: '',
     model: 'gpt-4o-mini',
   },
+  useLocalProxy: true,
   showWeatherBar: true,
   showPeekingIntro: true,
   introDurationSec: 3.2,
   morningQuote: MORNING_QUOTES[0],
   showTitle: '小太阳早安新闻',
   episodeDateLabel: formatTodayLabel(),
+  episodeDateYmd: formatTodayYmd(),
   weatherCities: DEFAULT_WEATHER_CITIES,
+  exportResolution: '1080x1920',
+  exportFormat: 'auto',
+  bgmEnabled: true,
+  bgmVolume: 35,
 }

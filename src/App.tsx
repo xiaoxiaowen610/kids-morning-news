@@ -6,6 +6,8 @@ import NewsPoolStep from './components/NewsPoolStep'
 import ScriptWorkshopStep from './components/ScriptWorkshopStep'
 import TopHeader, { type StudioStep } from './components/TopHeader'
 import VoiceTtsStep from './components/VoiceTtsStep'
+import { formatTodayLabel, formatTodayYmd } from './data/defaults'
+import { selectGoldenThree } from './services/newsService'
 import {
   loadExportHistory,
   loadNewsPool,
@@ -36,9 +38,32 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleStartNewEpisode = () => {
+    if (lines.length > 0 && !window.confirm('确定清空当前剧本草稿与配音状态，开启新一期节目吗？（API 配置与往期记录会保留）')) {
+      return
+    }
+    lines.forEach((l) => {
+      if (l.audioUrl?.startsWith('blob:')) URL.revokeObjectURL(l.audioUrl)
+    })
+    setLines([])
+    setNewsPool((prev) => selectGoldenThree(prev))
+    setSettings((prev) => ({
+      ...prev,
+      episodeDateLabel: formatTodayLabel(),
+      episodeDateYmd: formatTodayYmd(),
+    }))
+    goTo(1)
+  }
+
   return (
     <div className="min-h-screen">
-      <TopHeader step={step} onStepChange={goTo} settings={settings} onOpenConfig={() => setConfigOpen(true)} />
+      <TopHeader
+        step={step}
+        onStepChange={goTo}
+        settings={settings}
+        onOpenConfig={() => setConfigOpen(true)}
+        onStartNewEpisode={handleStartNewEpisode}
+      />
 
       <main className="mx-auto grid max-w-[1440px] gap-6 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">

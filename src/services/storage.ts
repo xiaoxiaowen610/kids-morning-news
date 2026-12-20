@@ -1,4 +1,4 @@
-import { CURATED_DAILY_NEWS, DEFAULT_STUDIO_SETTINGS } from '../data/defaults'
+import { CURATED_DAILY_NEWS, DEFAULT_STUDIO_SETTINGS, formatTodayLabel, formatTodayYmd } from '../data/defaults'
 import type { ExportedEpisodeRecord, NewsItem, ScriptLine, StudioSettings } from '../types/news'
 
 const SETTINGS_KEY = 'kids_morning_news_settings_v1'
@@ -11,9 +11,15 @@ export function loadStudioSettings(): StudioSettings {
     const raw = localStorage.getItem(SETTINGS_KEY)
     if (!raw) return DEFAULT_STUDIO_SETTINGS
     const parsed = JSON.parse(raw) as Partial<StudioSettings>
+    const todayYmd = formatTodayYmd()
+    const isNewDay = parsed.episodeDateYmd !== todayYmd
     return {
       ...DEFAULT_STUDIO_SETTINGS,
       ...parsed,
+      episodeDateYmd: todayYmd,
+      episodeDateLabel: isNewDay
+        ? formatTodayLabel()
+        : parsed.episodeDateLabel || formatTodayLabel(),
       news: {
         primary: { ...DEFAULT_STUDIO_SETTINGS.news.primary, ...parsed.news?.primary },
         backup: { ...DEFAULT_STUDIO_SETTINGS.news.backup, ...parsed.news?.backup },
@@ -41,7 +47,7 @@ export function loadStudioSettings(): StudioSettings {
         Array.isArray(parsed.weatherCities) && parsed.weatherCities.length > 0
           ? parsed.weatherCities
           : DEFAULT_STUDIO_SETTINGS.weatherCities,
-      // Blob URLs expire across reloads; drop stale blob intro links cleanly
+      // Blob URLs expire across reloads; drop stale blob links cleanly
       customIntroVideoUrl:
         parsed.customIntroVideoUrl && !parsed.customIntroVideoUrl.startsWith('blob:')
           ? parsed.customIntroVideoUrl
@@ -50,6 +56,21 @@ export function loadStudioSettings(): StudioSettings {
         parsed.customIntroVideoUrl && !parsed.customIntroVideoUrl.startsWith('blob:')
           ? parsed.customIntroVideoName
           : undefined,
+      customBgmUrl:
+        parsed.customBgmUrl && !parsed.customBgmUrl.startsWith('blob:')
+          ? parsed.customBgmUrl
+          : undefined,
+      customBgmName:
+        parsed.customBgmUrl && !parsed.customBgmUrl.startsWith('blob:')
+          ? parsed.customBgmName
+          : undefined,
+      customAvatars: parsed.customAvatars
+        ? Object.fromEntries(
+            Object.entries(parsed.customAvatars).filter(
+              ([, url]) => typeof url === 'string' && !url.startsWith('blob:'),
+            ),
+          )
+        : undefined,
     }
   } catch {
     return DEFAULT_STUDIO_SETTINGS
@@ -63,6 +84,10 @@ export function saveStudioSettings(settings: StudioSettings): void {
       customIntroVideoUrl:
         settings.customIntroVideoUrl && !settings.customIntroVideoUrl.startsWith('blob:')
           ? settings.customIntroVideoUrl
+          : undefined,
+      customBgmUrl:
+        settings.customBgmUrl && !settings.customBgmUrl.startsWith('blob:')
+          ? settings.customBgmUrl
           : undefined,
     }
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(serializable))

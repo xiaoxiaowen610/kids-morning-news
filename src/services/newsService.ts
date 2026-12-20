@@ -1,5 +1,6 @@
 import { CURATED_DAILY_NEWS } from '../data/defaults'
 import type { NewsItem, NewsSlotType, StudioSettings } from '../types/news'
+import { smartFetch } from './proxyFetch'
 
 export const SCARY_KEYWORDS = [
   '车祸',
@@ -207,6 +208,7 @@ async function tryFetchEndpoint(
   endpointUrl: string,
   apiKey: string,
   providerName: string,
+  useLocalProxy: boolean,
 ): Promise<NewsItem[]> {
   const url = new URL(endpointUrl)
   if (endpointUrl.includes('tianapi.com')) {
@@ -220,12 +222,13 @@ async function tryFetchEndpoint(
   }
 
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 8000)
+  const timer = window.setTimeout(() => controller.abort(), 10000)
 
   try {
-    const res = await fetch(url.toString(), {
+    const res = await smartFetch(url.toString(), {
       method: 'GET',
       signal: controller.signal,
+      useLocalProxy,
     })
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`)
@@ -241,6 +244,22 @@ async function tryFetchEndpoint(
   }
 }
 
+export async function testNewsEndpoint(
+  endpointUrl: string,
+  apiKey: string,
+  providerName: string,
+  useLocalProxy: boolean,
+): Promise<{ ok: boolean; message: string }> {
+  if (!endpointUrl.trim()) return { ok: false, message: '请先填写接口地址' }
+  if (!apiKey.trim()) return { ok: false, message: '请先填写 API Key' }
+  try {
+    const items = await tryFetchEndpoint(endpointUrl.trim(), apiKey.trim(), providerName, useLocalProxy)
+    return { ok: true, message: `连接成功，拉取到 ${items.length} 条新闻` }
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : '连接失败' }
+  }
+}
+
 export async function fetchDailyNewsWithFailover(
   settings: StudioSettings,
 ): Promise<NewsFetchResult> {
@@ -249,9 +268,14 @@ export async function fetchDailyNewsWithFailover(
 
   // 1. Primary (Monthly)
   if (primary.enabled && primary.apiKey.trim()) {
-    logs.push(`正在请求主源：${primary.providerName}...`)
+    logs.push(`正在请求主源：${primary.providerName}${settings.useLocalProxy ? '（经本地代理）' : ''}...`)
     try {
-      const items = await tryFetchEndpoint(primary.endpointUrl, primary.apiKey.trim(), primary.providerName)
+      const items = await tryFetchEndpoint(
+        primary.endpointUrl,
+        primary.apiKey.trim(),
+        primary.providerName,
+        settings.useLocalProxy,
+      )
       logs.push(`主源抓取成功，共解析 ${items.length} 条，已自动完成儿童安全过滤与黄金3条精选。`)
       return {
         items,
@@ -270,9 +294,14 @@ export async function fetchDailyNewsWithFailover(
 
   // 2. Backup (Pay-as-you-go)
   if (backup.enabled && backup.apiKey.trim()) {
-    logs.push(`正在切换备用源：${backup.providerName}...`)
+    logs.push(`正在切换备用源：${backup.providerName}${settings.useLocalProxy ? '（经本地代理）' : ''}...`)
     try {
-      const items = await tryFetchEndpoint(backup.endpointUrl, backup.apiKey.trim(), backup.providerName)
+      const items = await tryFetchEndpoint(
+        backup.endpointUrl,
+        backup.apiKey.trim(),
+        backup.providerName,
+        settings.useLocalProxy,
+      )
       logs.push(`备用源兜底成功！共解析 ${items.length} 条并完成安全过滤。`)
       return {
         items,

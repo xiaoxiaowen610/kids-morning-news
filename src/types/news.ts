@@ -90,11 +90,15 @@ export interface DualTtsConfig {
     providerName: string
     baseUrl: string
     apiKey: string
+    groupId?: string
     model: string
     voices: Record<SpeakerRole, string>
     billingNote: string
   }
 }
+
+export type ExportResolution = '432x768' | '720x1280' | '1080x1920'
+export type ExportFormatPreference = 'auto' | 'mp4' | 'webm'
 
 export interface ScriptLlmConfig {
   enabled: boolean
@@ -107,15 +111,25 @@ export interface StudioSettings {
   news: DualNewsConfig
   tts: DualTtsConfig
   llm: ScriptLlmConfig
+  useLocalProxy: boolean
   showWeatherBar: boolean
   showPeekingIntro: boolean
   introDurationSec: number
   morningQuote: string
   showTitle: string
   episodeDateLabel: string
+  episodeDateYmd: string
   customIntroVideoUrl?: string
   customIntroVideoName?: string
+  customAvatars?: Partial<Record<SpeakerRole, string>>
   weatherCities: WeatherCityItem[]
+  weatherUpdatedAt?: string
+  exportResolution: ExportResolution
+  exportFormat: ExportFormatPreference
+  bgmEnabled: boolean
+  bgmVolume: number
+  customBgmUrl?: string
+  customBgmName?: string
 }
 
 export interface ExportedEpisodeRecord {
@@ -125,6 +139,8 @@ export interface ExportedEpisodeRecord {
   newsCount: number
   durationSec: number
   createdAt: string
+  resolution?: ExportResolution
+  formatExt?: 'mp4' | 'webm'
   videoUrl?: string
   srtContent: string
 }
